@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D 5e Combat Tracker</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #1a1a1a; color: #ddd; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #555; padding: 8px; text-align: left; }
+        th { background: #333; }
+        input, select, button { padding: 6px; margin: 4px; }
+        .current-turn { background: #4a4; font-weight: bold; }
+        button { cursor: pointer; }
+        .dead { text-decoration: line-through; color: #a44; }
+    </style>
+</head>
+<body>
+    <h1>D&D 5e Combat Tracker</h1>
+    
+    <div>
+        <input id="name" placeholder="Name (e.g. Goblin)">
+        <input id="init" type="number" placeholder="Initiative">
+        <input id="hp" type="number" placeholder="Max HP">
+        <input id="ac" type="number" placeholder="AC">
+        <button onclick="addCreature()">Add Creature</button>
+    </div>
+
+    <h2>Combatants</h2>
+    <table id="combatTable">
+        <thead>
+            <tr>
+                <th>Initiative</th>
+                <th>Name</th>
+                <th>HP</th>
+                <th>AC</th>
+                <th>Conditions</th>
+                <th>Notes</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div>
+        <button onclick="startCombat()">Start / Next Round</button>
+        <button onclick="nextTurn()">Next Turn</button>
+        <span id="roundInfo">Round: 1 | Turn: 0</span>
+    </div>
+
+    <script>
+        let creatures = [];
+        let currentRound = 1;
+        let currentIndex = -1;
+
+        function addCreature() {
+            const name = document.getElementById('name').value || 'Unnamed';
+            const init = parseInt(document.getElementById('init').value) || 10;
+            const hp = parseInt(document.getElementById('hp').value) || 10;
+            const ac = parseInt(document.getElementById('ac').value) || 12;
+
+            creatures.push({
+                name, init, maxHp: hp, currentHp: hp, tempHp: 0, ac,
+                conditions: [],
+                notes: ''
+            });
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.querySelector('#combatTable tbody');
+            tbody.innerHTML = '';
+            
+            // Sort by initiative descending
+            const sorted = [...creatures].sort((a, b) => b.init - a.init);
+            
+            sorted.forEach((c, idx) => {
+                const origIndex = creatures.indexOf(c);
+                const row = document.createElement('tr');
+                if (idx === currentIndex) row.classList.add('current-turn');
+                if (c.currentHp <= 0) row.classList.add('dead');
+
+                row.innerHTML = `
+                    <td>${c.init}</td>
+                    <td>${c.name}</td>
+                    <td><input type="number" value="${c.currentHp}" onchange="updateHp(${origIndex}, this.value)" size="4"> / ${c.maxHp} 
+                        (Temp: <input type="number" value="${c.tempHp}" onchange="updateTempHp(${origIndex}, this.value)" size="3">)</td>
+                    <td>${c.ac}</td>
+                    <td><button onclick="toggleCondition(${origIndex})">Conditions (${c.conditions.length})</button></td>
+                    <td><input value="${c.notes}" onchange="updateNotes(${origIndex}, this.value)" placeholder="Notes/Position"></td>
+                    <td>
+                        <button onclick="removeCreature(${origIndex})">Remove</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateHp(idx, val) {
+            creatures[idx].currentHp = parseInt(val) || 0;
+            renderTable();
+        }
+
+        function updateTempHp(idx, val) {
+            creatures[idx].tempHp = parseInt(val) || 0;
+        }
+
+        function updateNotes(idx, val) {
+            creatures[idx].notes = val;
+        }
+
+        function toggleCondition(idx) {
+            const cond = prompt("Add/remove condition (e.g. Poisoned, Prone, Concentrating):");
+            if (cond) {
+                const conditions = creatures[idx].conditions;
+                const i = conditions.indexOf(cond);
+                if (i > -1) conditions.splice(i, 1);
+                else conditions.push(cond);
+            }
+            renderTable();
+        }
+
+        function removeCreature(idx) {
+            if (confirm('Remove this creature?')) {
+                creatures.splice(idx, 1);
+                renderTable();
+            }
+        }
+
+        function startCombat() {
+            currentRound = 1;
+            currentIndex = -1;
+            nextTurn();
+        }
+
+        function nextTurn() {
+            if (creatures.length === 0) return;
+            
+            currentIndex = (currentIndex + 1) % creatures.length;
+            if (currentIndex === 0) currentRound++;
+            
+            renderTable();
+            document.getElementById('roundInfo').textContent = `Round: ${currentRound} | Turn: ${currentIndex + 1}`;
+        }
+
+        // Allow Enter key in inputs
+        document.addEventListener('keypress', e => {
+            if (e.key === 'Enter') addCreature();
+        });
+    </script>
+</body>
+</html>

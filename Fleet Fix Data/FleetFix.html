@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FleetFix - Maintenance Tool</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { color: #1a3c5e; }
+        .section { margin-bottom: 25px; }
+        button { padding: 10px 15px; margin: 5px; background: #1a3c5e; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #2c5a8c; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background: #1a3c5e; color: white; }
+        input, select { padding: 8px; margin: 5px 0; width: 100%; max-width: 400px; }
+        .printable { display: none; }
+        @media print {
+            .no-print { display: none; }
+            .printable { display: block; page-break-after: always; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FleetFix - Maintenance Tool</h1>
+        <p>Personal & Fleet Vehicle / Equipment Service Helper</p>
+
+        <!-- Vehicle Selection -->
+        <div class="section">
+            <h2>Vehicle / Equipment Selection</h2>
+            <label>VIN or Serial Number:</label><br>
+            <input type="text" id="vinInput" placeholder="Enter VIN or Serial" style="width:300px;">
+            <button onclick="decodeVehicle()">Decode</button>
+            
+            <div id="manualSelect" style="margin-top:15px;">
+                <h3>Or Manual Selection</h3>
+                <!-- Dropdowns can be added dynamically if needed -->
+            </div>
+        </div>
+
+        <!-- Quick Buttons -->
+        <div class="section">
+            <h2>Quick Actions</h2>
+            <button onclick="quickSearch('oil change')">Oil Change</button>
+            <button onclick="quickSearch('filters')">All Filters</button>
+            <button onclick="quickSearch('eg r')">EGR Service</button>
+            <button onclick="quickSearch('brakes')">Brakes</button>
+            <button onclick="quickSearch('fluids')">Fluids</button>
+        </div>
+
+        <!-- Results -->
+        <div class="section" id="results"></div>
+
+        <!-- Printable Section -->
+        <div class="printable" id="printSheet">
+            <h2 style="text-align:center;">FleetFix Service Sheet</h2>
+            <div id="printContent"></div>
+            <button onclick="window.print()" class="no-print">Print / Save as PDF</button>
+        </div>
+    </div>
+
+    <script>
+        function decodeVehicle() {
+            const input = document.getElementById('vinInput').value.trim();
+            const results = document.getElementById('results');
+            
+            if (!input) {
+                results.innerHTML = "<p style='color:red;'>Please enter a VIN or Serial Number.</p>";
+                return;
+            }
+
+            // Demo data - in real version this would call APIs
+            let html = `<h2>Results for ${input}</h2>`;
+            html += `<p>Build info would appear here (engine, specs, etc.).</p>`;
+            html += `<button onclick="generatePrintSheet('${input}')">Generate Printable Service Sheet</button>`;
+            
+            results.innerHTML = html;
+        }
+
+        function quickSearch(term) {
+            alert(`Searching for ${term}... (Demo - full search coming)`);
+            // Expand with real tables later
+        }
+
+        function generatePrintSheet(id) {
+            const printContent = document.getElementById('printContent');
+            printContent.innerHTML = `
+                <h3>Vehicle: ${id}</h3>
+                <p>Engine Oil: 5W-40 / 13 qt</p>
+                <p>Filters: Oil, Fuel, Air listed above</p>
+                <p>Fluids: Axles, Transfer Case, etc.</p>
+                <p>Print Date: ${new Date().toLocaleDateString()}</p>
+            `;
+            document.getElementById('printSheet').style.display = 'block';
+            window.scrollTo(0, document.getElementById('printSheet').offsetTop);
+        }
+    </script>
+</body>
+</html>

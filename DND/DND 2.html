@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D 5e Combat Tracker</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #1a1a1a; color: #ddd; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        th, td { border: 1px solid #555; padding: 8px; text-align: left; vertical-align: top; }
+        th { background: #333; }
+        input, select, button { padding: 6px; margin: 4px 2px; }
+        .current-turn { background: #4a4; font-weight: bold; }
+        .dead { text-decoration: line-through; color: #a44; }
+        .condition { background: #553; padding: 2px 6px; border-radius: 4px; margin: 2px; display: inline-block; cursor: pointer; }
+        .saved-list { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>D&D 5e Combat Tracker (with Save)</h1>
+    
+    <div>
+        <input id="name" placeholder="Name" />
+        <input id="init" type="number" placeholder="Init" value="10" />
+        <input id="hp" type="number" placeholder="Max HP" value="20" />
+        <input id="ac" type="number" placeholder="AC" value="13" />
+        <button onclick="addCreature()">Add Creature</button>
+    </div>
+
+    <div>
+        <button onclick="saveCurrentEncounter()">Save Current Encounter</button>
+        <button onclick="showSavedEncounters()">Load Saved</button>
+        <button onclick="exportJSON()">Export JSON</button>
+        <button onclick="importJSON()">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="handleImport(event)">
+    </div>
+
+    <div class="saved-list" id="savedList"></div>
+
+    <h2>Current Encounter</h2>
+    <table id="combatTable">
+        <thead>
+            <tr>
+                <th>Initiative</th>
+                <th>Name</th>
+                <th>HP / Temp</th>
+                <th>AC</th>
+                <th>Conditions</th>
+                <th>Notes / Position</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div>
+        <button onclick="startCombat()">Start / Reset Combat</button>
+        <button onclick="nextTurn()">Next Turn</button>
+        <span id="roundInfo">Round: 1 | Current Turn: None</span>
+        <button onclick="showRules()">Quick Rules</button>
+    </div>
+
+    <script>
+        let creatures = [];
+        let currentRound = 1;
+        let currentIndex = -1;
+        let currentEncounterName = "Untitled Encounter";
+
+        const commonConditions = ["Blinded", "Charmed", "Deafened", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Concentrating", "Raging"];
+
+        function saveToLocalStorage() {
+            const data = {
+                name: currentEncounterName,
+                creatures: creatures,
+                round: currentRound,
+                turnIndex: currentIndex
+            };
+            localStorage.setItem('dndCurrentEncounter', JSON.stringify(data));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('dndCurrentEncounter');
+            if (saved) {
+                const data = JSON.parse(saved);
+                creatures = data.creatures || [];
+                currentRound = data.round || 1;
+                currentIndex = data.turnIndex || -1;
+                currentEncounterName = data.name || "Untitled Encounter";
+                renderTable();
+                updateRoundInfo();
+            }
+        }
+
+        function saveCurrentEncounter() {
+            const name = prompt("Enter encounter name:", currentEncounterName);
+            if (!name) return;
+            currentEncounterName = name;
+            
+            const encounters = JSON.parse(localStorage.getItem('dndSavedEncounters') || '[]');
+            const existingIndex = encounters.findIndex(e => e.name === name);
+            
+            const data = { name, creatures, round: currentRound, turnIndex: currentIndex };
+            if (existingIndex > -1) encounters[existingIndex] = data;
+            else encounters.push(data);
+            
+            localStorage.setItem('dndSavedEncounters', JSON.stringify(encounters));
+            alert(`Encounter "${name}" saved!`);
+            showSavedEncounters();
+            saveToLocalStorage();
+        }
+
+        function showSavedEncounters() {
+            const encounters = JSON.parse(localStorage.getItem('dndSavedEncounters') || '[]');
+            const div = document.getElementById('savedList');
+            div.innerHTML = '<strong>Saved Encounters:</strong><br>';
+            
+            if (encounters.length === 0) {
+                div.innerHTML += 'None yet.';
+                return;
+            }
+            
+            encounters.forEach((enc, i) => {
+                const btn = document.createElement('button');
+                btn.textContent = enc.name;
+                btn.onclick = () => {
+                    creatures = enc.creatures || [];
+                    currentRound = enc.round || 1;
+                    currentIndex = enc.turnIndex || -1;
+                    currentEncounterName = enc.name;
+                    renderTable();
+                    updateRoundInfo();
+                };
+                div.appendChild(btn);
+                div.appendChild(document.createTextNode(' '));
+            });
+        }
+
+        function exportJSON() {
+            const data = { name: currentEncounterName, creatures, round: currentRound, turnIndex: currentIndex };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentEncounterName.replace(/[^a-z0-9]/gi, '_')}.json`;
+            a.click();
+        }
+
+        function importJSON() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    creatures = data.creatures || [];
+                    currentRound = data.round || 1;
+                    currentIndex = data.turnIndex || -1;
+                    currentEncounterName = data.name || "Imported Encounter";
+                    renderTable();
+                    updateRoundInfo();
+                    saveToLocalStorage();
+                    alert("Imported successfully!");
+                } catch(err) {
+                    alert("Invalid JSON file");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ... (rest of the functions: addCreature, renderTable, update functions, startCombat, nextTurn, showRules remain the same as previous version)
+
+        function addCreature() {
+            const name = document.getElementById('name').value.trim() || 'Unnamed';
+            const init = parseInt(document.getElementById('init').value) || 10;
+            const hp = parseInt(document.getElementById('hp').value) || 20;
+            const ac = parseInt(document.getElementById('ac').value) || 13;
+
+            creatures.push({ name, init, maxHp: hp, currentHp: hp, tempHp: 0, ac, conditions: [], notes: '' });
+            renderTable();
+            saveToLocalStorage();
+        }
+
+        function renderTable() {
+            const tbody = document.querySelector('#combatTable tbody');
+            tbody.innerHTML = '';
+            const sorted = [...creatures].sort((a, b) => b.init - a.init);
+            
+            sorted.forEach((c, idx) => {
+                const origIndex = creatures.indexOf(c);
+                const row = document.createElement('tr');
+                if (idx === currentIndex) row.classList.add('current-turn');
+                if (c.currentHp <= 0) row.classList.add('dead');
+
+                const condHTML = c.conditions.map(cond => 
+                    `<span class="condition" onclick="removeCondition(${origIndex}, '${cond}')">${cond}</span>`
+                ).join('');
+
+                row.innerHTML = `
+                    <td contenteditable="true" onblur="updateInit(${origIndex}, this.textContent);saveToLocalStorage()">${c.init}</td>
+                    <td>${c.name}</td>
+                    <td>
+                        <input type="number" value="${c.currentHp}" onchange="updateHp(${origIndex}, this.value);saveToLocalStorage()" size="4"> / ${c.maxHp}
+                        <br>Temp: <input type="number" value="${c.tempHp}" onchange="updateTempHp(${origIndex}, this.value);saveToLocalStorage()" size="3">
+                    </td>
+                    <td contenteditable="true" onblur="updateAC(${origIndex}, this.textContent);saveToLocalStorage()">${c.ac}</td>
+                    <td>${condHTML}<br><button onclick="addCondition(${origIndex});saveToLocalStorage()">+ Condition</button></td>
+                    <td><input value="${c.notes}" onchange="updateNotes(${origIndex}, this.value);saveToLocalStorage()" placeholder="Position / Notes"></td>
+                    <td><button onclick="removeCreature(${origIndex});saveToLocalStorage()">Remove</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateInit(idx, val) { creatures[idx].init = parseInt(val) || 10; }
+        function updateAC(idx, val) { creatures[idx].ac = parseInt(val) || 10; }
+        function updateHp(idx, val) { creatures[idx].currentHp = parseInt(val) || 0; }
+        function updateTempHp(idx, val) { creatures[idx].tempHp = parseInt(val) || 0; }
+        function updateNotes(idx, val) { creatures[idx].notes = val; }
+
+        function addCondition(idx) {
+            const cond = prompt("Condition:", commonConditions.join(", "));
+            if (cond && !creatures[idx].conditions.includes(cond)) {
+                creatures[idx].conditions.push(cond);
+                renderTable();
+                saveToLocalStorage();
+            }
+        }
+
+        function removeCondition(idx, cond) {
+            creatures[idx].conditions = creatures[idx].conditions.filter(c => c !== cond);
+            renderTable();
+            saveToLocalStorage();
+        }
+
+        function removeCreature(idx) {
+            if (confirm('Remove?')) {
+                creatures.splice(idx, 1);
+                renderTable();
+                saveToLocalStorage();
+            }
+        }
+
+        function startCombat() {
+            currentRound = 1;
+            currentIndex = -1;
+            nextTurn();
+        }
+
+        function nextTurn() {
+            if (creatures.length === 0) return;
+            currentIndex = (currentIndex + 1) % creatures.length;
+            if (currentIndex === 0) currentRound++;
+            renderTable();
+            updateRoundInfo();
+            saveToLocalStorage();
+        }
+
+        function updateRoundInfo() {
+            const sorted = [...creatures].sort((a, b) => b.init - a.init);
+            const name = sorted.length ? sorted[currentIndex]?.name || 'None' : 'None';
+            document.getElementById('roundInfo').textContent = `Round: ${currentRound} | Current Turn: ${name}`;
+        }
+
+        function showRules() {
+            alert(`Quick 5e Combat Rules:\n\n• Movement up to speed\n• Action, Bonus Action, Reaction\n• Concentration checks on damage\n• Most conditions end at end of turn unless noted.`);
+        }
+
+        // Load on start
+        window.onload = () => {
+            loadFromLocalStorage();
+            showSavedEncounters();
+        };
+    </script>
+</body>
+</html>

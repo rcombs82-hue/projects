@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freedom Tracker • 5e Combat</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=UnifrakturCook:wght@700&display=swap');
+        body { margin:0; padding:0; background:#f4e9c8 url('https://picsum.photos/id/1015/1920/1080') center/cover fixed; font-family:'Cinzel',serif; color:#3c2f2f; }
+        .container { display:flex; height:100vh; }
+        .sidebar { width:340px; background:rgba(245,235,205,0.96); border-right:6px double #8b5a2b; padding:15px; overflow-y:auto; }
+        .main { flex:1; padding:20px; overflow-y:auto; background:rgba(255,255,255,0.92); }
+        .controls { width:280px; background:rgba(245,235,205,0.96); border-left:6px double #8b5a2b; padding:15px; overflow-y:auto; }
+        .celtic { text-align:center; font-family:'UnifrakturCook',cursive; font-size:2.1em; color:#8b0000; margin-bottom:15px; text-shadow:2px 2px 4px #000; }
+        table { width:100%; border-collapse:collapse; }
+        th,td { border:2px solid #8b5a2b; padding:8px; text-align:center; }
+        th { background:#d4b88a; }
+        .pc-row { background:#e8f5e8 !important; }
+        .npc-row { background:#f5f0e8 !important; }
+        .enemy-row { background:#f0e8e8 !important; }
+        .boss-row { background:#fff8e8 !important; border-left:6px solid gold; }
+        .current-turn { border:4px solid #ffd700 !important; box-shadow:0 0 15px gold; }
+        button { background:#8b5a2b; color:#f4e9c8; border:none; padding:12px; margin:6px 0; width:100%; font-weight:bold; cursor:pointer; border-radius:4px; }
+        button:hover { background:#a67c5d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="celtic">Beast Compendium</div>
+            <input type="text" id="monsterFilter" placeholder="Search monsters..." style="width:100%;padding:10px;margin-bottom:10px;" onkeyup="filterMonsters()">
+            <div id="monsterListContainer" style="max-height:calc(100vh - 280px);overflow-y:auto;"></div>
+            <button onclick="addCheckedMonsters()">Add Selected to Battle</button>
+        </div>
+        <div class="main">
+            <input id="encounterName" value="New Encounter" style="width:100%;text-align:center;font-size:1.6em;background:transparent;border:none;margin-bottom:15px;" onchange="saveToLocalStorage()">
+            <table id="combatTable"><thead><tr><th>Init</th><th>Creature</th><th>HP</th><th>AC</th><th>Conditions</th><th>Notes</th><th>Actions</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="controls">
+            <button onclick="startCombat()">Start Combat</button>
+            <button onclick="nextTurn()">Next Turn</button>
+            <div id="roundInfo" style="text-align:center;margin:15px 0;font-size:1.3em;">Round 1</div>
+        </div>
+    </div>
+
+    <script>
+        let creatures = [];
+        let currentRound = 1;
+        let currentIndex = -1;
+
+        // Monster List (demo - replace with real API call when Docker is running)
+        let monsterList = [
+            {index:"goblin", name:"Goblin", type:"humanoid"},
+            {index:"owlbear", name:"Owlbear", type:"monstrosity"},
+            {index:"dragon", name:"Young Red Dragon", type:"dragon"}
+        ];
+
+        function renderMonsterList() {
+            const container = document.getElementById('monsterListContainer');
+            container.innerHTML = monsterList.map(m => `<label><input type="checkbox" class="monster-check" data-index="${m.index}"> ${m.name}</label><br>`).join('');
+        }
+
+        function filterMonsters() {
+            const term = document.getElementById('monsterFilter').value.toLowerCase();
+            // Filter logic here
+            renderMonsterList();
+        }
+
+        function addCheckedMonsters() {
+            alert("Monsters added! (Demo mode - connect to your Docker API for full functionality)");
+            // Full add logic would go here
+        }
+
+        function startCombat() {
+            currentRound = 1;
+            currentIndex = -1;
+            alert("Combat started! Initiative rolled for monsters.");
+            renderTable();
+        }
+
+        function nextTurn() {
+            currentIndex = (currentIndex + 1) % Math.max(1, creatures.length);
+            if (currentIndex === 0) currentRound++;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.querySelector('#combatTable tbody');
+            tbody.innerHTML = creatures.map((c,i) => `<tr class="${c.type || 'enemy-row'} ${i===currentIndex?'current-turn':''}"><td>${c.init}</td><td>${c.name}</td><td>${c.currentHp}/${c.maxHp}</td><td>${c.ac}</td><td>-</td><td>${c.notes}</td><td><button onclick="removeCreature(${i})">Remove</button></td></tr>`).join('');
+        }
+
+        function removeCreature(i) {
+            creatures.splice(i,1);
+            renderTable();
+        }
+
+        // Initialize
+        window.onload = () => {
+            renderMonsterList();
+            renderTable();
+        };
+    </script>
+</body>
+</html>

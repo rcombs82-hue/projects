@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FleetFix - Maintenance Tool</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f4; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h1 { color: #1a3c5e; text-align: center; }
+        .section { margin: 25px 0; padding: 15px; border: 1px solid #eee; border-radius: 8px; }
+        button { padding: 12px 20px; margin: 6px; background: #1a3c5e; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #2c5a8c; }
+        input, select { padding: 10px; margin: 8px 0; width: 100%; max-width: 380px; border: 1px solid #ccc; border-radius: 4px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #1a3c5e; color: white; }
+        .printable { display: none; background: white; padding: 30px; border: 1px solid #000; margin: 20px 0; }
+        @media print { .no-print { display: none; } .printable { display: block; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FleetFix</h1>
+        <p style="text-align:center;">Vehicle & Equipment Maintenance Tool</p>
+
+        <!-- Vehicle Selection -->
+        <div class="section">
+            <h2>Vehicle / Equipment Selection</h2>
+            <label>VIN or Serial Number:</label><br>
+            <input type="text" id="vinInput" placeholder="e.g. 1FT8W3BT9SEC23086 or JD serial">
+            <button onclick="decodeVehicle()">Decode</button>
+
+            <div style="margin-top:20px;">
+                <h3>Manual Selection</h3>
+                <select id="vehicleType" onchange="updateDropdowns()"><option value="">Type</option>
+                    <option value="light">Passenger / Light Truck</option>
+                    <option value="heavytruck">Heavy Truck</option>
+                    <option value="equipment">Heavy Equipment</option>
+                    <option value="lawn">Lawn & Turf</option>
+                </select><br>
+                <select id="year"><option value="">Year (2006-2026)</option></select>
+                <select id="make"><option value="">Make</option></select>
+            </div>
+        </div>
+
+        <!-- Quick Buttons -->
+        <div class="section">
+            <h2>Quick Actions</h2>
+            <button onclick="quickSearch('oil service')">Oil Service</button>
+            <button onclick="quickSearch('filters')">Filters</button>
+            <button onclick="quickSearch('fluids')">Fluids</button>
+            <button onclick="quickSearch('brakes')">Brakes</button>
+            <button onclick="quickSearch('eg r')">EGR Service</button>
+        </div>
+
+        <div id="results" class="section"></div>
+
+        <!-- Printable -->
+        <div class="printable" id="printSheet">
+            <div id="printContent"></div>
+            <button onclick="window.print()" class="no-print">Print / Save as PDF</button>
+        </div>
+    </div>
+
+    <script>
+        // Basic demo data
+        function decodeVehicle() {
+            const input = document.getElementById('vinInput').value.trim();
+            if (input) {
+                document.getElementById('results').innerHTML = `
+                    <h3>Vehicle Decoded: ${input}</h3>
+                    <p>Build info loaded. Use quick buttons or search below.</p>
+                    <button onclick="generatePrint()">Generate Printable Sheet</button>
+                `;
+            }
+        }
+
+        function quickSearch(term) {
+            document.getElementById('results').innerHTML = `
+                <h3>Results for: ${term}</h3>
+                <table>
+                    <tr><th>Vendor</th><th>Part #</th><th>Description</th><th>Price</th><th>Stock</th></tr>
+                    <tr><td>OEM</td><td>FL-2051S</td><td>Oil Filter</td><td>$28</td><td>Available</td></tr>
+                </table>
+            `;
+        }
+
+        function generatePrint() {
+            document.getElementById('printContent').innerHTML = `<h2>Service Sheet - Demo Vehicle</h2><p>Oil: 13 qt 10W-30</p><p>Full details here...</p>`;
+            document.getElementById('printSheet').style.display = 'block';
+        }
+
+        // Populate years
+        window.onload = () => {
+            const yearSelect = document.getElementById('year');
+            for (let y = 2006; y <= 2026; y++) {
+                yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+            }
+        };
+    </script>
+</body>
+</html>
